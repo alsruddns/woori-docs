@@ -8,7 +8,6 @@ import { usePathname } from "next/navigation";
 import type { Locale } from "@/lib/template-schema";
 import type { SiteChromeText } from "@/lib/site-chrome-i18n";
 import { docsPathForLocale, portalPath } from "@/lib/urls";
-import { Advertising } from "@/components/advertising";
 
 type LanguageOption = { code: Locale; label: string };
 type SiteChromeProps = { locale: Locale; uiText: Record<string, string>; chromeText: SiteChromeText; languages: LanguageOption[] };
@@ -21,7 +20,7 @@ export function SiteHeader({ locale, uiText, chromeText, languages }: SiteChrome
   const servicePaths = [siteDefinitions.portal[1], siteDefinitions.calculator[1], siteDefinitions.tools[1], siteDefinitions.docs[1], siteDefinitions.quiz[1]];
   const activeIndex = pathname === servicePaths[0] ? 0 : pathname.startsWith(servicePaths[1]) ? 1 : pathname.startsWith(servicePaths[2]) ? 2 : pathname.startsWith(servicePaths[3]) ? 3 : pathname.startsWith(servicePaths[4]) ? 4 : -1;
   const nav = (mobile = false) => <nav aria-label={t.family} className={mobile ? "family-links mobile-family-links" : "family-links desktop-family-links"}>{items.map(([label, href], index) => <Link key={href} href={href} aria-current={index === activeIndex ? "page" : undefined} className={index === activeIndex ? "family-active" : undefined}>{label}</Link>)}</nav>;
-  return <><header className="site-header"><Link className="brand" href={portalPath(locale)}><Image src="/_assets/docs/woori-logo.png" alt="woori.today" width={126} height={30} unoptimized/><span>{uiText.brand}</span></Link>{nav()}<details className="mobile-family-menu"><summary aria-label={t.family}><span aria-hidden="true">☰</span></summary>{nav(true)}</details><label className="language-picker"><span className="sr-only">{uiText.language}</span><select aria-label={uiText.language} value={locale} onChange={e => router.push(docsPathForLocale(window.location.pathname, e.target.value as Locale))}>{languages.map(({code,label}) => <option key={code} value={code}>{label}</option>)}</select></label></header><Advertising locale={locale} format="responsive" sideRails /></>;
+  return <><header className="site-header"><Link className="brand" href={portalPath(locale)}><Image src="/_assets/docs/woori-logo.png" alt="woori.today" width={126} height={30} unoptimized/><span>{uiText.brand}</span></Link>{nav()}<details className="mobile-family-menu"><summary aria-label={t.family}><span aria-hidden="true">☰</span></summary>{nav(true)}</details><label className="language-picker"><span className="sr-only">{uiText.language}</span><select aria-label={uiText.language} value={locale} onChange={e => router.push(docsPathForLocale(window.location.pathname, e.target.value as Locale))}>{languages.map(({code,label}) => <option key={code} value={code}>{label}</option>)}</select></label></header></>;
 }
 
 export function SiteFooter({ locale, uiText, chromeText }: SiteChromeProps) {

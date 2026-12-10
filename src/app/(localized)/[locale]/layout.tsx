@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
-import { locales, type Locale } from "@/lib/template-schema";
+import { isPublicLocale, publishedLocales, type Locale } from "@/lib/template-schema";
 import { localeLanguageTags } from "@/lib/urls";
 import "../../globals.css";
 
@@ -20,9 +20,11 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
+export function generateStaticParams() { return publishedLocales.map((locale) => ({ locale })); }
+
 export default async function LocaleRootLayout({ children, params }: LocaleRootLayoutProps) {
   const { locale } = await params;
-  if (!locales.includes(locale as Locale)) notFound();
+  if (!isPublicLocale(locale)) notFound();
 
   return (
     <html lang={localeLanguageTags[locale as Locale]}>

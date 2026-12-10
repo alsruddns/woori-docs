@@ -2,7 +2,7 @@ import { writeFileSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { buildDocumentContent } from "../src/lib/document-content";
 import { categoryNames, documents, getRelated, localizedDescription, localizedDocumentTitle, localizeField } from "../src/lib/registry";
-import { locales, type Locale } from "../src/lib/template-schema";
+import { locales, publishedLocales, type Locale } from "../src/lib/template-schema";
 
 const publicDocs = documents.filter((doc) => doc.isPublic);
 const detailSource = readFileSync(resolve("src/components/document-workspace.tsx"), "utf8");
@@ -139,8 +139,8 @@ const indexChecklist = {
   usageInstructions: indexPageSource.includes("library.use"),
 };
 const relatedBroken = publicDocs.flatMap((doc) => doc.relatedServices.filter((slug) => !documents.some((known) => known.slug === slug) || slug === doc.slug).map((slug) => `${doc.slug} ??${slug}`));
-const sitemapCount = locales.length + publicDocs.reduce((sum, doc) => sum + doc.supportedLocales.length, 0);
-const indexNowCount = locales.length + publicDocs.reduce((sum, doc) => sum + doc.supportedLocales.length, 0);
+const sitemapCount = publishedLocales.length + publicDocs.reduce((sum, doc) => sum + doc.supportedLocales.filter((locale) => publishedLocales.some((publishedLocale) => publishedLocale === locale)).length, 0);
+const indexNowCount = publishedLocales.length + publicDocs.reduce((sum, doc) => sum + doc.supportedLocales.filter((locale) => publishedLocales.some((publishedLocale) => publishedLocale === locale)).length, 0);
 const totalSignals = Object.values(signalCount).reduce((sum, value) => sum + value, 0);
 const duplicateDetailLines = [...exactDuplicates.entries()].flatMap(([key, groups]) => {
   const repeated = [...groups.values()].filter((slugs) => slugs.length > 1);
@@ -153,6 +153,7 @@ const md: string[] = [
   `- Branch: ${process.env.GITHUB_REF_NAME ?? "develop (local audit)"}`,
   `- Public documents: ${publicDocs.length}`,
   `- Locales: ${locales.length} (${locales.join(", ")})`,
+  `- Open locales: ${publishedLocales.join(", ")}`,
   `- Current thin-content signals: ${totalSignals}`,
   `- Noindex/sitemap exclusion candidates: ${new Set(noindexCandidates).size}`,
   `- Expected sitemap URLs: ${sitemapCount}; IndexNow URLs: ${indexNowCount}`,
@@ -212,5 +213,5 @@ const md: string[] = [
   "",
 ];
 writeFileSync(resolve("docs/adsense-content-quality-audit.md"), md.join("\n"), "utf8");
-console.log(`Content audit: ${publicDocs.length} docs 횞 ${locales.length} locales; ${totalSignals} failed signals; ${new Set(noindexCandidates).size} noindex candidates; report: docs/adsense-content-quality-audit.md`);
+console.log(`Content audit: ${publicDocs.length} docs × ${locales.length} translated locales; ${publishedLocales.length} open locales; ${totalSignals} failed signals; ${new Set(noindexCandidates).size} noindex candidates; report: docs/adsense-content-quality-audit.md`);
 if (totalSignals > 0 || duplicateDetailLines.length > 0 || Object.values(indexChecklist).some((present) => !present) || relatedBroken.length > 0 || sitemapCount !== indexNowCount) process.exitCode = 1;

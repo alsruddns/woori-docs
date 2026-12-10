@@ -11,7 +11,7 @@ export const INDEXNOW_HOST = "www.woori.today";
 const projectRoot = fileURLToPath(new URL("../", import.meta.url));
 const registryPath = "src/lib/registry.ts";
 
-const { documents, locales } = await tsImport("../src/lib/registry.ts", import.meta.url);
+const { documents, publishedLocales: locales } = await tsImport("../src/lib/registry.ts", import.meta.url);
 const { docsUrl } = await tsImport("../src/lib/urls.ts", import.meta.url);
 
 function getIndexNowKey() {

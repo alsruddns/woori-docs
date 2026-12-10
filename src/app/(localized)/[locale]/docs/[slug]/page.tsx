@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { DocumentWorkspace } from "@/components/document-workspace";
-import { categoryNames, documents, getDocument, getRelated, locales, localizedDescription, localizedDocumentTitle, localizedInterface, localizeField, type Locale } from "@/lib/registry";
+import { categoryNames, documents, getDocument, getRelated, locales, publishedLocales, localizedDescription, localizedDocumentTitle, localizedInterface, localizeField, type Locale } from "@/lib/registry";
 import { getDocumentMetadata } from "@/lib/seo";
 import { buildDocumentContent } from "@/lib/document-content";
 import { getLocalePayload } from "@/lib/locale-payload";
 import { DocumentDetailCards } from "@/components/document-detail-cards";
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
-export function generateStaticParams() { return locales.flatMap((locale) => documents.filter((doc) => doc.isPublic && doc.supportedLocales.includes(locale)).map((doc) => ({ locale, slug: doc.slug }))); }
+export function generateStaticParams() { return publishedLocales.flatMap((locale) => documents.filter((doc) => doc.isPublic && doc.supportedLocales.includes(locale)).map((doc) => ({ locale, slug: doc.slug }))); }
 export async function generateMetadata({ params }: Props): Promise<Metadata> { const { locale, slug } = await params; return getDocumentMetadata(locale, slug); }
 export default function Page({ params }: Props) {
   return <Suspense fallback={null}><DocumentDetailPage params={params}/></Suspense>;

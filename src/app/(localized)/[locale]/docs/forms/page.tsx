@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CustomFormsWorkspace } from "@/components/custom-forms-workspace";
-import { categoryNames, documents, locales, localizedDescription, localizedDocumentTitle, type Locale } from "@/lib/registry";
+import { categoryNames, documents, locales, publishedLocales, localizedDescription, localizedDocumentTitle, type Locale } from "@/lib/registry";
 import { getLocalePayload } from "@/lib/locale-payload";
 import { docsPath } from "@/lib/urls";
 import editorTranslations from "@/lib/editor-translations.json";
 
 type Props = { params: Promise<{ locale: string }> };
-export function generateStaticParams() { return locales.map((locale) => ({ locale })); }
+export function generateStaticParams() { return publishedLocales.map((locale) => ({ locale })); }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   if (!locales.includes(locale as Locale)) return {};

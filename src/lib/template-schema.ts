@@ -3,6 +3,8 @@ export type Category = (typeof categories)[number];
 /** Locales with complete content that may appear in routes, selectors, metadata, and sitemaps. */
 export const locales = ["ko", "en", "ja", "zh", "es", "pt-br", "de", "fr", "vi", "id", "th", "zh-tw", "it", "nl", "hi", "ru", "tr", "pl", "fil", "bn", "uk", "ms", "sv", "cs", "ro", "el"] as const;
 export type Locale = (typeof locales)[number];
+export const publishedLocales = ["ko", "en", "zh", "ja", "th"] as const satisfies readonly Locale[];
+export type PublishedLocale = (typeof publishedLocales)[number];
 
 /** Full expansion scope; adding a target here does not publish it. */
 export const targetLocales = [...locales] as const;
@@ -13,7 +15,7 @@ export function isTargetLocale(value: string): value is TargetLocale {
 }
 
 export function isPublicLocale(value: string): value is Locale {
-  return (locales as readonly string[]).includes(value);
+  return (publishedLocales as readonly string[]).includes(value);
 }
 
 export function localePublicationState(locale: TargetLocale): "published" | "pending" {

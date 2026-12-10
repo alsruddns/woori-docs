@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { categories, categoryNames, documents, isPublicLocale, isTargetLocale, localizeField, localizedDescription, localizedDocumentTitle, localeLabels, localePublicationState, locales, targetLocales, ui } from "../src/lib/registry";
+import { categories, categoryNames, documents, isPublicLocale, isTargetLocale, localizeField, localizedDescription, localizedDocumentTitle, localeLabels, localePublicationState, locales, publishedLocales, targetLocales, ui } from "../src/lib/registry";
 import documentTranslationsJson from "../src/lib/document-translations.json";
 import editorTranslationsJson from "../src/lib/editor-translations.json";
 import { renderDocumentText, validateDocument } from "../src/lib/engine";
@@ -30,33 +30,24 @@ describe("document registry", () => {
       expect(documents.every((doc) => doc.supportedLocales.includes(locale))).toBe(true);
     }
   });
-  it("separates the 26-locale expansion scope from the 26 published locales", () => {
+  it("keeps all translations while opening only the five selected locales", () => {
     const additions = ["ru", "tr", "pl", "fil", "bn", "uk", "ms", "sv", "cs", "ro", "el"] as const;
     expect(targetLocales).toHaveLength(26);
     expect(locales).toHaveLength(26);
     expect(additions.every((locale) => isTargetLocale(locale))).toBe(true);
-    expect(isPublicLocale("ru")).toBe(true);
-    expect(isPublicLocale("tr")).toBe(true);
-    expect(isPublicLocale("pl")).toBe(true);
-    expect(isPublicLocale("fil")).toBe(true);
-    expect(isPublicLocale("bn")).toBe(true);
-    expect(isPublicLocale("uk")).toBe(true);
-    expect(isPublicLocale("ms")).toBe(true);
-    expect(isPublicLocale("sv")).toBe(true);
-    expect(isPublicLocale("cs")).toBe(true);
-    expect(isPublicLocale("ro")).toBe(true);
-    expect(isPublicLocale("el")).toBe(true);
-    expect(localePublicationState("ru")).toBe("published");
-    expect(localePublicationState("tr")).toBe("published");
-    expect(localePublicationState("pl")).toBe("published");
-    expect(localePublicationState("fil")).toBe("published");
-    expect(localePublicationState("bn")).toBe("published");
-    expect(localePublicationState("uk")).toBe("published");
-    expect(localePublicationState("ms")).toBe("published");
-    expect(localePublicationState("sv")).toBe("published");
-    expect(localePublicationState("cs")).toBe("published");
-    expect(localePublicationState("ro")).toBe("published");
-    expect(localePublicationState("el")).toBe("published");
+    expect(publishedLocales).toEqual(["ko", "en", "zh", "ja", "th"]);
+    expect(additions.every((locale) => !isPublicLocale(locale))).toBe(true);
+    expect(localePublicationState("ru")).toBe("pending");
+    expect(localePublicationState("tr")).toBe("pending");
+    expect(localePublicationState("pl")).toBe("pending");
+    expect(localePublicationState("fil")).toBe("pending");
+    expect(localePublicationState("bn")).toBe("pending");
+    expect(localePublicationState("uk")).toBe("pending");
+    expect(localePublicationState("ms")).toBe("pending");
+    expect(localePublicationState("sv")).toBe("pending");
+    expect(localePublicationState("cs")).toBe("pending");
+    expect(localePublicationState("ro")).toBe("pending");
+    expect(localePublicationState("el")).toBe("pending");
     expect(additions.slice(11).every((locale) => !isPublicLocale(locale) && localePublicationState(locale) === "pending")).toBe(true);
     expect(["ar", "ur", "fa", "he"].every((locale) => !isTargetLocale(locale))).toBe(true);
   });
@@ -64,7 +55,7 @@ describe("document registry", () => {
     const payload = getLocalePayload("fr");
     expect(payload.uiText.search).toBe(ui.fr.search);
     expect(payload.categoryLabels).toEqual(categoryNames.fr);
-    expect(payload.languages).toHaveLength(locales.length);
+    expect(payload.languages).toHaveLength(publishedLocales.length);
     for (const file of ["src/components/document-workspace.tsx", "src/components/custom-form-hub.tsx", "src/components/site-chrome.tsx"]) {
       const source = readFileSync(file, "utf8");
       expect(source).not.toMatch(/from\s+["'][^"']*(?:chrome-i18n|category-translations|editor-translations)\.json["']/);
@@ -86,7 +77,7 @@ describe("document registry", () => {
     const metadata = getDocumentMetadata("tr", document.slug);
     expect(docsPath("tr", document.slug)).toBe(`/tr/docs/${document.slug}`);
     expect(metadata.alternates?.canonical).toBe(`/tr/docs/${document.slug}`);
-    expect(metadata.alternates?.languages?.tr).toBe(`/tr/docs/${document.slug}`);
+    expect(metadata.alternates?.languages?.tr).toBeUndefined();
     expect(String(metadata.title)).toContain("Özgeçmiş şablonu");
     expect(localeLanguageTags.tr).toBe("tr");
     expect(docsPathForLocale("/ru/docs/resume-template", "tr")).toBe("/tr/docs/resume-template");
@@ -96,7 +87,7 @@ describe("document registry", () => {
     const payload = getLocalePayload("tr");
     expect(payload.uiText.search).toBe(ui.tr.search);
     expect(payload.editorTranslations).toEqual(editorTranslationsJson.tr);
-    expect(payload.languages).toHaveLength(locales.length);
+    expect(payload.languages).toHaveLength(publishedLocales.length);
     expect(payload).not.toHaveProperty("ui.ru");
   });
   it("renders Polish documents, active-locale payload, and SEO alternates", () => {
@@ -104,7 +95,7 @@ describe("document registry", () => {
     const metadata = getDocumentMetadata("pl", document.slug);
     expect(docsPath("pl", document.slug)).toBe(`/pl/docs/${document.slug}`);
     expect(metadata.alternates?.canonical).toBe(`/pl/docs/${document.slug}`);
-    expect(metadata.alternates?.languages?.pl).toBe(`/pl/docs/${document.slug}`);
+    expect(metadata.alternates?.languages?.pl).toBeUndefined();
     expect(String(metadata.title)).toContain("Wzór CV");
     expect(localeLanguageTags.pl).toBe("pl");
     expect(docsPathForLocale("/tr/docs/resume-template", "pl")).toBe("/pl/docs/resume-template");
@@ -114,7 +105,7 @@ describe("document registry", () => {
     const payload = getLocalePayload("pl");
     expect(payload.uiText.search).toBe(ui.pl.search);
     expect(payload.editorTranslations).toEqual(editorTranslationsJson.pl);
-    expect(payload.languages).toHaveLength(locales.length);
+    expect(payload.languages).toHaveLength(publishedLocales.length);
     expect(payload).not.toHaveProperty("ui.fil");
   });
   it("renders Filipino documents, active-locale payload, and SEO alternates", () => {
@@ -122,7 +113,7 @@ describe("document registry", () => {
     const metadata = getDocumentMetadata("fil", document.slug);
     expect(docsPath("fil", document.slug)).toBe(`/fil/docs/${document.slug}`);
     expect(metadata.alternates?.canonical).toBe(`/fil/docs/${document.slug}`);
-    expect((metadata.alternates?.languages as Record<string, string> | undefined)?.fil).toBe(`/fil/docs/${document.slug}`);
+    expect((metadata.alternates?.languages as Record<string, string> | undefined)?.fil).toBeUndefined();
     expect(String(metadata.title)).toContain("Template ng Resume");
     expect(localeLanguageTags.fil).toBe("fil");
     expect(docsPathForLocale("/pl/docs/resume-template", "fil")).toBe("/fil/docs/resume-template");
@@ -132,7 +123,7 @@ describe("document registry", () => {
     const payload = getLocalePayload("fil");
     expect(payload.uiText.search).toBe(ui.fil.search);
     expect(payload.editorTranslations).toEqual(editorTranslationsJson.fil);
-    expect(payload.languages).toHaveLength(locales.length);
+    expect(payload.languages).toHaveLength(publishedLocales.length);
     expect(payload).not.toHaveProperty("ui.bn");
   });
   it("renders Bengali documents, active-locale payload, and SEO alternates", () => {
@@ -140,7 +131,7 @@ describe("document registry", () => {
     const metadata = getDocumentMetadata("bn", document.slug);
     expect(docsPath("bn", document.slug)).toBe(`/bn/docs/${document.slug}`);
     expect(metadata.alternates?.canonical).toBe(`/bn/docs/${document.slug}`);
-    expect((metadata.alternates?.languages as Record<string, string> | undefined)?.bn).toBe(`/bn/docs/${document.slug}`);
+    expect((metadata.alternates?.languages as Record<string, string> | undefined)?.bn).toBeUndefined();
     expect(String(metadata.title)).toContain("CV তৈরির টেমপ্লেট");
     expect(localeLanguageTags.bn).toBe("bn");
     expect(docsPathForLocale("/fil/docs/resume-template", "bn")).toBe("/bn/docs/resume-template");
@@ -150,7 +141,7 @@ describe("document registry", () => {
     const payload = getLocalePayload("bn");
     expect(payload.uiText.search).toBe(ui.bn.search);
     expect(payload.editorTranslations).toEqual(editorTranslationsJson.bn);
-    expect(payload.languages).toHaveLength(locales.length);
+    expect(payload.languages).toHaveLength(publishedLocales.length);
     expect(payload).not.toHaveProperty("ui.uk");
   });
   it("renders Ukrainian documents and exposes Ukrainian SEO alternates", () => {
@@ -158,7 +149,7 @@ describe("document registry", () => {
     const metadata = getDocumentMetadata("uk", document.slug);
     expect(docsPath("uk", document.slug)).toBe(`/uk/docs/${document.slug}`);
     expect(metadata.alternates?.canonical).toBe(`/uk/docs/${document.slug}`);
-    expect(metadata.alternates?.languages?.uk).toBe(`/uk/docs/${document.slug}`);
+    expect(metadata.alternates?.languages?.uk).toBeUndefined();
     expect(String(metadata.title)).toContain("Шаблон резюме");
     expect(localeLabels.uk).toBe("Українська");
     expect(localeLanguageTags.uk).toBe("uk");
@@ -168,7 +159,7 @@ describe("document registry", () => {
     const payload = getLocalePayload("uk");
     expect(payload.uiText.search).toBe(ui.uk.search);
     expect(payload.editorTranslations).toEqual(editorTranslationsJson.uk);
-    expect(payload.languages).toHaveLength(locales.length);
+    expect(payload.languages).toHaveLength(publishedLocales.length);
     expect(payload).not.toHaveProperty("ui.bn");
   });
   it("renders Malay documents and exposes Malay SEO alternates", () => {
@@ -176,7 +167,7 @@ describe("document registry", () => {
     const metadata = getDocumentMetadata("ms", document.slug);
     expect(docsPath("ms", document.slug)).toBe(`/ms/docs/${document.slug}`);
     expect(metadata.alternates?.canonical).toBe(`/ms/docs/${document.slug}`);
-    expect(metadata.alternates?.languages?.ms).toBe(`/ms/docs/${document.slug}`);
+    expect(metadata.alternates?.languages?.ms).toBeUndefined();
     expect(String(metadata.title)).toContain("Templat Resume");
     expect(localeLabels.ms).toBe("Bahasa Melayu");
     expect(localeLanguageTags.ms).toBe("ms");
@@ -186,7 +177,7 @@ describe("document registry", () => {
     const payload = getLocalePayload("ms");
     expect(payload.uiText.search).toBe(ui.ms.search);
     expect(payload.editorTranslations).toEqual(editorTranslationsJson.ms);
-    expect(payload.languages).toHaveLength(locales.length);
+    expect(payload.languages).toHaveLength(publishedLocales.length);
     expect(payload).not.toHaveProperty("ui.uk");
   });
   it("renders Swedish documents and exposes Swedish SEO alternates", () => {
@@ -194,7 +185,7 @@ describe("document registry", () => {
     const metadata = getDocumentMetadata("sv", document.slug);
     expect(docsPath("sv", document.slug)).toBe(`/sv/docs/${document.slug}`);
     expect(metadata.alternates?.canonical).toBe(`/sv/docs/${document.slug}`);
-    expect(metadata.alternates?.languages?.sv).toBe(`/sv/docs/${document.slug}`);
+    expect(metadata.alternates?.languages?.sv).toBeUndefined();
     expect(String(metadata.title)).toContain("CV-mall");
     expect(localeLabels.sv).toBe("Svenska");
     expect(localeLanguageTags.sv).toBe("sv");
@@ -204,7 +195,7 @@ describe("document registry", () => {
     const payload = getLocalePayload("sv");
     expect(payload.uiText.search).toBe(ui.sv.search);
     expect(payload.editorTranslations).toEqual(editorTranslationsJson.sv);
-    expect(payload.languages).toHaveLength(locales.length);
+    expect(payload.languages).toHaveLength(publishedLocales.length);
     expect(payload).not.toHaveProperty("ui.ms");
   });
   it("renders Czech documents and exposes Czech SEO alternates", () => {
@@ -212,7 +203,7 @@ describe("document registry", () => {
     const metadata = getDocumentMetadata("cs", document.slug);
     expect(docsPath("cs", document.slug)).toBe(`/cs/docs/${document.slug}`);
     expect(metadata.alternates?.canonical).toBe(`/cs/docs/${document.slug}`);
-    expect(metadata.alternates?.languages?.cs).toBe(`/cs/docs/${document.slug}`);
+    expect(metadata.alternates?.languages?.cs).toBeUndefined();
     expect(String(metadata.title)).toContain("Šablona životopisu");
     expect(localeLabels.cs).toBe("Čeština");
     expect(localeLanguageTags.cs).toBe("cs");
@@ -224,7 +215,7 @@ describe("document registry", () => {
     const payload = getLocalePayload("cs");
     expect(payload.uiText.search).toBe(ui.cs.search);
     expect(payload.editorTranslations).toEqual(editorTranslationsJson.cs);
-    expect(payload.languages).toHaveLength(locales.length);
+    expect(payload.languages).toHaveLength(publishedLocales.length);
     expect(payload).not.toHaveProperty("ui.sv");
   });
   it("renders Romanian documents and exposes Romanian SEO alternates", () => {
@@ -233,10 +224,10 @@ describe("document registry", () => {
     const payload = getLocalePayload("ro");
     expect(docsPath("ro", document.slug)).toBe(`/ro/docs/${document.slug}`);
     expect(metadata.alternates?.canonical).toBe(`/ro/docs/${document.slug}`);
-    expect(metadata.alternates?.languages?.ro).toBe(`/ro/docs/${document.slug}`);
+    expect(metadata.alternates?.languages?.ro).toBeUndefined();
     expect(JSON.stringify(metadata.title)).toContain("Formular de aprobare a cheltuielilor");
     expect(payload.uiText.count).toBe(" documente");
-    expect(payload.languages).toContainEqual({ code: "ro", label: "Română" });
+    expect(payload.languages).not.toContainEqual({ code: "ro", label: "Română" });
     expect(document.supportedLocales).toContain("ro");
     expect(localizeField("Document number", "ro")).toBe("Numărul documentului");
   });
@@ -246,12 +237,12 @@ describe("document registry", () => {
     const payload = getLocalePayload("el");
     expect(docsPath("el", document.slug)).toBe(`/el/docs/${document.slug}`);
     expect(metadata.alternates?.canonical).toBe(`/el/docs/${document.slug}`);
-    expect(metadata.alternates?.languages?.el).toBe(`/el/docs/${document.slug}`);
+    expect(metadata.alternates?.languages?.el).toBeUndefined();
     expect(JSON.stringify(metadata.title)).toContain("Πρότυπο βιογραφικού");
     expect(localeLanguageTags.el).toBe("el");
     expect(localeLabels.el).toBe("Ελληνικά");
     expect(payload.uiText.search).toBe(ui.el.search);
-    expect(payload.languages).toContainEqual({ code: "el", label: "Ελληνικά" });
+    expect(payload.languages).not.toContainEqual({ code: "el", label: "Ελληνικά" });
     expect(localizeField("Profile summary", "el")).toBe("Σύνοψη προφίλ");
     expect(document.supportedLocales).toContain("el");
   });
@@ -260,7 +251,7 @@ describe("document registry", () => {
     const metadata = getDocumentMetadata("ru", document.slug);
     expect(docsPath("ru", document.slug)).toBe(`/ru/docs/${document.slug}`);
     expect(metadata.alternates?.canonical).toBe(`/ru/docs/${document.slug}`);
-    expect(metadata.alternates?.languages?.ru).toBe(`/ru/docs/${document.slug}`);
+    expect(metadata.alternates?.languages?.ru).toBeUndefined();
     expect(String(metadata.title)).not.toContain(document.title);
     const content = buildDocumentContent("ru", "Заявление на расходы", "Финансы", document.fields.map((field) => field.label), "form", true, false);
     expect(content.description).toContain("редактируемый шаблон");
@@ -323,30 +314,20 @@ describe("document registry", () => {
     const response = GET(); const xml = await response.text();
     const sitemapUrls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
     const publicDocuments = documents.filter((doc) => doc.isPublic);
-    const expectedCount = locales.length + publicDocuments.reduce((count, doc) => count + doc.supportedLocales.length, 0);
+    const expectedCount = publishedLocales.length + publicDocuments.reduce((count, doc) => count + doc.supportedLocales.filter((locale) => publishedLocales.some((publishedLocale) => publishedLocale === locale)).length, 0);
     expect(response.headers.get("Content-Type")).toContain("application/xml");
     expect(sitemapUrls).toHaveLength(expectedCount);
     expect(new Set(sitemapUrls).size).toBe(sitemapUrls.length);
-    expect(sitemapUrls.filter((url) => url.startsWith("https://www.woori.today/ru/docs")).length).toBe(120);
-    expect(sitemapUrls.filter((url) => url.startsWith("https://www.woori.today/tr/docs")).length).toBe(120);
-    expect(sitemapUrls.filter((url) => url.startsWith("https://www.woori.today/pl/docs")).length).toBe(120);
-    expect(sitemapUrls.filter((url) => url.startsWith("https://www.woori.today/fil/docs")).length).toBe(120);
-    expect(sitemapUrls.filter((url) => url.startsWith("https://www.woori.today/bn/docs")).length).toBe(120);
-    expect(sitemapUrls.filter((url) => url.startsWith("https://www.woori.today/uk/docs")).length).toBe(120);
-    expect(sitemapUrls.filter((url) => url.startsWith("https://www.woori.today/ms/docs")).length).toBe(120);
-    expect(sitemapUrls.filter((url) => url.startsWith("https://www.woori.today/sv/docs")).length).toBe(120);
-    expect(sitemapUrls.filter((url) => url.startsWith("https://www.woori.today/cs/docs")).length).toBe(120);
-    expect(sitemapUrls.filter((url) => url.startsWith("https://www.woori.today/ro/docs")).length).toBe(120);
-    expect(sitemapUrls.filter((url) => url.startsWith("https://www.woori.today/el/docs")).length).toBe(120);
-    expect(sitemapUrls.every((url) => /^https:\/\/www\.woori\.today\/(?:ko|en|ja|zh|es|pt-br|de|fr|vi|id|th|zh-tw|it|nl|hi|ru|tr|pl|fil|bn|uk|ms|sv|cs|ro|el)\/docs(?:\/[^/]+)?$/.test(url))).toBe(true);
+    expect(sitemapUrls.every((url) => /^https:\/\/www\.woori\.today\/(?:ko|en|zh|ja|th)\/docs(?:\/[^/]+)?$/.test(url))).toBe(true);
+    expect(sitemapUrls.some((url) => /^https:\/\/www\.woori\.today\/(?:ru|tr|pl|fil|bn|uk|ms|sv|cs|ro|el)\/docs/.test(url))).toBe(false);
     expect(sitemapUrls).toContain("https://www.woori.today/ko/docs");
     expect(xml).toContain("https://www.woori.today/ko/docs/resume-template");
-    expect(xml).toContain("https://www.woori.today/pt-br/docs");
-    expect(xml).toContain("https://www.woori.today/zh-tw/docs");
+    expect(xml).toContain("https://www.woori.today/zh/docs");
+    expect(xml).toContain("https://www.woori.today/th/docs");
     expect(xml).not.toMatch(/https:\/\/www\.woori\.today\/(?:docs|quiz)\/(?:ko|en)(?:\/|<)/);
     expect(xml).not.toMatch(/localhost|127\.0\.0\.1|woori-docs(?::|\/)/i);
     expect(sitemapUrls.filter((url) => url.startsWith("https://www.woori.today/")).length).toBe(sitemapUrls.length);
-    expect(sitemapUrls.length).toBe(locales.length + publicDocuments.length * locales.length);
+    expect(sitemapUrls.length).toBe(publishedLocales.length + publicDocuments.length * publishedLocales.length);
     expect(publicDocuments).toHaveLength(119);
   });
   it("generates canonical, hreflang, x-default, title, and description metadata", async () => {
@@ -356,16 +337,16 @@ describe("document registry", () => {
     expect(metadata.alternates?.canonical).toBe("/ko/docs/resume-template");
     expect(metadata.alternates?.languages?.ko).toBe("/ko/docs/resume-template");
     expect(metadata.alternates?.languages?.en).toBe("/en/docs/resume-template");
-    expect(metadata.alternates?.languages?.["pt-BR"]).toBe("/pt-br/docs/resume-template");
-    expect(metadata.alternates?.languages?.["zh-TW"]).toBe("/zh-tw/docs/resume-template");
+    expect(metadata.alternates?.languages?.ja).toBe("/ja/docs/resume-template");
+    expect(metadata.alternates?.languages?.th).toBe("/th/docs/resume-template");
     expect(metadata.alternates?.languages?.["x-default"]).toBe("/en/docs/resume-template");
-    expect(Object.keys(metadata.alternates?.languages ?? {})).toHaveLength(locales.length + 1);
-    expect(new Set(Object.values(metadata.alternates?.languages ?? {})).size).toBe(locales.length);
+    expect(Object.keys(metadata.alternates?.languages ?? {})).toHaveLength(publishedLocales.length + 1);
+    expect(new Set(Object.values(metadata.alternates?.languages ?? {})).size).toBe(publishedLocales.length);
     expect(metadata.openGraph?.url).toBe("/ko/docs/resume-template");
     expect(getDocumentMetadata("ja", "resume-template").title).toBe(localizedDocumentTitle(documents[0], "ja"));
     expect(getDocumentMetadata("ja", "resume-template").description).toBe(localizedDescription(documents[0], "ja"));
   });
-  it("builds locale-first public paths and 3120 IndexNow URLs", async () => {
+  it("builds locale-first public paths and only open-locale IndexNow URLs", async () => {
     expect(docsPath("ko")).toBe("/ko/docs");
     expect(docsPath("en", "resume-template")).toBe("/en/docs/resume-template");
     expect(docsUrl("zh-tw")).toBe("https://www.woori.today/zh-tw/docs");
@@ -375,20 +356,12 @@ describe("document registry", () => {
     expect(docsPathForLocale("/ko/docs/resume-template", "en")).toBe("/en/docs/resume-template");
     const { createIndexNowUrls } = await import("../scripts/submit-indexnow.mjs");
     const urls = createIndexNowUrls();
-    expect(urls).toHaveLength(locales.length + documents.filter((doc) => doc.isPublic).reduce((count, doc) => count + doc.supportedLocales.length, 0));
+    expect(urls).toHaveLength(publishedLocales.length + documents.filter((doc) => doc.isPublic).reduce((count, doc) => count + doc.supportedLocales.filter((locale) => publishedLocales.some((publishedLocale) => publishedLocale === locale)).length, 0));
     expect(new Set(urls).size).toBe(urls.length);
     expect(urls).toContain("https://www.woori.today/ko/docs");
-    expect(urls).toContain("https://www.woori.today/pt-br/docs/resume-template");
-    expect(urls).toContain("https://www.woori.today/pl/docs/resume-template");
-    expect(urls).toContain("https://www.woori.today/fil/docs/resume-template");
-    expect(urls).toContain("https://www.woori.today/bn/docs/resume-template");
-    expect(urls).toContain("https://www.woori.today/uk/docs/resume-template");
-    expect(urls).toContain("https://www.woori.today/ms/docs/resume-template");
-    expect(urls).toContain("https://www.woori.today/sv/docs/resume-template");
-    expect(urls).toContain("https://www.woori.today/cs/docs/resume-template");
-    expect(urls).toContain("https://www.woori.today/ro/docs/resume-template");
-    expect(urls).toContain("https://www.woori.today/el/docs/resume-template");
-    expect(urls.every((url: string) => /^https:\/\/www\.woori\.today\/(?:ko|en|ja|zh|es|pt-br|de|fr|vi|id|th|zh-tw|it|nl|hi|ru|tr|pl|fil|bn|uk|ms|sv|cs|ro|el)\/docs(?:\/[^/]+)?$/.test(url))).toBe(true);
+    expect(urls).toContain("https://www.woori.today/th/docs/resume-template");
+    expect(urls.every((url: string) => /^https:\/\/www\.woori\.today\/(?:ko|en|zh|ja|th)\/docs(?:\/[^/]+)?$/.test(url))).toBe(true);
+    expect(urls.some((url: string) => /^https:\/\/www\.woori\.today\/(?:es|pt-br|de|fr|vi|id|zh-tw|it|nl|hi|ru|tr|pl|fil|bn|uk|ms|sv|cs|ro|el)\/docs/.test(url))).toBe(false);
     const response = GET(); const sitemapXml = await response.text();
     const sitemapUrls = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
     expect(new Set(urls)).toEqual(new Set(sitemapUrls));

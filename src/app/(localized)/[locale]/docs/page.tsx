@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DocumentIndex } from "@/components/document-workspace";
-import { categoryNames, documents, locales, localizedDescription, localizedDocumentTitle, ui, type Locale } from "@/lib/registry";
+import { categoryNames, documents, locales, publishedLocales, localizedDescription, localizedDocumentTitle, ui, type Locale } from "@/lib/registry";
 import { docsAlternates, docsPath } from "@/lib/urls";
 import { buildLibraryContent, localizedCategoryDescription } from "@/lib/document-content";
 import { getLocalePayload } from "@/lib/locale-payload";
 
 type Props = { params: Promise<{ locale: string }> };
-export function generateStaticParams() { return locales.map((locale) => ({ locale })); }
+export function generateStaticParams() { return publishedLocales.map((locale) => ({ locale })); }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   if (!locales.includes(locale as Locale)) return {};
   const lang = locale as Locale;
   const description=buildLibraryContent(lang,categoryNames[lang].work).intro;
   const title = ui[lang].brand;
-  return { title, description, alternates: { canonical: docsPath(lang), languages: docsAlternates(locales) }, openGraph: { url: docsPath(lang), title, description, type: "website" } };
+  return { title, description, alternates: { canonical: docsPath(lang), languages: docsAlternates(publishedLocales) }, openGraph: { url: docsPath(lang), title, description, type: "website" } };
 }
 export default async function Page({ params }: Props) {
   const { locale } = await params; if (!locales.includes(locale as Locale)) notFound(); const lang=locale as Locale;

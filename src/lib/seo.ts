@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { getDocument, locales, localizedDescription, localizedDocumentTitle, type Locale } from "./registry";
+import { getDocument, locales, publishedLocales, localizedDescription, localizedDocumentTitle, type Locale } from "./registry";
 import { docsAlternates, docsPath } from "./urls";
 
 export function getDocumentMetadata(locale: string, slug: string): Metadata {
@@ -15,7 +15,7 @@ export function getDocumentMetadata(locale: string, slug: string): Metadata {
     description: expandedDescription,
     alternates: {
       canonical: path,
-      languages: docsAlternates(locales, slug),
+      languages: docsAlternates(publishedLocales, slug),
     },
     keywords: [...doc.keywords],
     openGraph: { url: path, title: expandedTitle, description: expandedDescription, type: "website" },
